@@ -1,0 +1,104 @@
+paths:
+  raw_image_dir: "data/raw"
+  metadata_csv: "data/metadata/image_manifest.csv"
+  output_root: "outputs"
+
+analysis:
+  geometries:
+    transverse:
+      optical_zoom: 11
+    longitudinal:
+      optical_zoom: 13
+  image_extensions: [".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"]
+
+quality_control:
+  min_image_size_px: 256
+  enforce_three_repeats_per_field: true
+
+preprocessing:
+  channel_mode: "grayscale"   # "grayscale" or "green"
+  crop:
+    enabled: false
+    x_min: 0
+    x_max: -1
+    y_min: 0
+    y_max: -1
+  gaussian_sigma_px: 1.0
+  normalize_intensity: true
+
+centering:
+  search_radius_px: 24
+  grid_step_px: 2
+  min_confidence: 0.55
+  manual_disagreement_px: 8.0
+  fail_on_bad_center: true
+  diagnostic_zoom_half_width_px: 80
+
+radial_profile:
+  # Reserved for masking blocked sectors (e.g., clips, holders, glare):
+  # [[start_deg, end_deg], ...] in standard polar angle coordinates.
+  exclude_sectors_deg: []
+
+peak_detection:
+  smoothing_sigma_px: 1.4
+  min_peak_distance_px: 5
+  min_prominence_abs: 0.008
+  min_prominence_snr: 2.5
+  min_peaks_per_image: 4
+  weak_peak_quality_min: 1.0
+  outer_peak_quality_min: 1.2
+  fail_on_bad_peaks: true
+
+aggregation:
+  matching_tolerance_px: 3.0
+  min_repeats_for_ring: 2
+  max_repeat_std_px: 3.0
+  max_radius_span_px: 6.0
+  fail_on_bad_aggregation: true
+
+physics_features:
+  # Assumed ring sequence per order block:
+  # [sigma_minus, pi, sigma_plus] (manual validation required).
+  multiplet_size: 3
+  component_order: ["sigma_minus", "pi", "sigma_plus"]
+  # adjacent_sigma_pi -> delta from sigma-pi within same order block
+  # outer_sigma_sigma -> delta from sigma_minus to sigma_plus within same block
+  delta_pair_mode: "outer_sigma_sigma"
+  min_abs_D_px2: 1.0e-6
+  # Flag if relative uncertainty exceeds this ratio.
+  uncertainty_blowup_ratio: 1.0
+  fail_on_bad_physics_features: true
+
+validation_filter:
+  min_repeat_count_used: 2
+  max_radius_span_px: 6.0
+  max_sem_radius_px: 2.0
+  exclude_rows_with_aggregation_qc: true
+  aggregation_qc_exclude_flags:
+    - "large_repeat_spread"
+    - "inconsistent_repeat_matching"
+    - "insufficient_repeats_for_ring"
+  min_valid_delta_pairs_per_field: 2
+  max_missing_component_pair_fraction: 0.6
+  excluded_geometries: []
+
+bohr_fit:
+  enabled: false  # keep off until Stage 5 pairing is validated
+  fit_quantity_column: "delta_over_D"
+  fit_uncertainty_column: "sem_delta_over_D"
+  min_field_points: 4
+  use_weighted_fit: true
+  confidence_level: 0.95
+  convert_field_mT_to_T: true
+  splitting_interpretation: "outer_sigma_sigma"  # or "adjacent_sigma_pi"
+  refractive_index_mu: 1.453
+  etalon_thickness_m: 0.003
+  planck_constant_J_s: 6.62607015e-34
+  speed_of_light_m_per_s: 299792458.0
+  accepted_muB_J_per_T: 9.2740100783e-24
+  max_condition_number: 1.0e10
+  max_relative_slope_uncertainty: 1.0
+  max_relative_muB_uncertainty: 1.0
+  intercept_sigma_limit: 5.0
+  max_reduced_chi2: 10.0
+  fail_on_bad_fit: true
